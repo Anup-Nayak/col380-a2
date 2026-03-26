@@ -3,3 +3,4 @@ z.cpp
 *.o
 *.txt
 a2
+*.log

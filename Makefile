@@ -5,7 +5,7 @@ DEBUG_METRICS ?= 0
 ifeq ($(DEBUG_METRICS),1)
 NVCCFLAGS += -DA2_ENABLE_DEBUG_METRICS
 endif
-# ARCH = -gencode arch=compute_35,code=sm_35
+# ARCH = -arch=sm_35
 ARCH = 
 TARGET = a2
 SRCS = main.cu knn.cu approx_knn.cu kmeans.cu
