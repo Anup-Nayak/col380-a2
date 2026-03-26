@@ -31,4 +31,4 @@ def generate_dataset(n, k, T, output_file="input.txt", seed=None):
     print(f"Dataset written to {output_file}")
 
 
-generate_dataset(10, 1, 10)
+generate_dataset(100000, 128, 50)

@@ -1,20 +1,25 @@
 # Compiler and Flags
 NVCC = nvcc
-CXXFLAGS = -O3 -Xcompiler -fopenmp
+NVCCFLAGS = -O3 -Xcompiler -fopenmp
+DEBUG_METRICS ?= 0
+ifeq ($(DEBUG_METRICS),1)
+NVCCFLAGS += -DA2_ENABLE_DEBUG_METRICS
+endif
 # ARCH = -gencode arch=compute_35,code=sm_35
 ARCH = 
-
-# Target executable name
 TARGET = a2
-
-# Source files
 SRCS = main.cu knn.cu approx_knn.cu kmeans.cu
+OBJS = $(SRCS:.cu=.o)
 
-# Build rule
 all: $(TARGET)
 
-$(TARGET): $(SRCS)
-	$(NVCC) $(CXXFLAGS) $(ARCH) $(SRCS) -o $(TARGET)
+$(TARGET): $(OBJS)
+	$(NVCC) $(NVCCFLAGS) $(ARCH) $(OBJS) -o $(TARGET)
+
+%.o: %.cu algorithms.h utils.h
+	$(NVCC) $(NVCCFLAGS) $(ARCH) -dc $< -o $@
+
+.PHONY: all clean
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) $(OBJS)
