@@ -228,22 +228,22 @@ if __name__ == "__main__":
     print()
 
     # Quick pre-flight: warn if ground-truth files are missing
-    # missing_gt = []
-    # for gt in [TRUE_KNN_FILE, TRUE_KMEANS_FILE]:
-    #     if not os.path.exists(gt):
-    #         missing_gt.append(gt)
+    missing_gt = []
+    for gt in [TRUE_KNN_FILE, TRUE_KMEANS_FILE]:
+        if not os.path.exists(gt):
+            missing_gt.append(gt)
 
-    # if missing_gt:
-    #     print("[WARNING] The following ground-truth file(s) are missing:")
-    #     for f in missing_gt:
-    #         print(f"          {f}")
-    #     print("  Run  generate_ground_truth.py  first to create them.\n")
+    if missing_gt:
+        print("[WARNING] The following ground-truth file(s) are missing:")
+        for f in missing_gt:
+            print(f"          {f}")
+        print("  Run  generate_ground_truth.py  first to create them.\n")
 
     results = {}
-    # results["KNN"]       = check_knn()
-    # print()
-    # results["Approx KNN"] = check_approx_knn()
-    # print()
+    results["KNN"]       = check_knn()
+    print()
+    results["Approx KNN"] = check_approx_knn()
+    print()
     results["K-Means"]   = check_kmeans()
 
     # Summary
