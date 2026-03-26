@@ -381,7 +381,9 @@ void run_kmeans(int n, int k, int T, const std::vector<Point>& points) {
 #endif
 
         cudaMemcpy(&hostChanged, dChanged, sizeof(int), cudaMemcpyDeviceToHost);
+#ifdef A2_ENABLE_DEBUG_METRICS
         ++iterationsRun;
+#endif
         if (!hostChanged) {
             break;
         }

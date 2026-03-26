@@ -1,5 +1,7 @@
 #include <cuda_runtime.h>
 
+#include <chrono>
+#include <iostream>
 #include <fstream>
 #include <vector>
 
@@ -9,6 +11,44 @@ namespace {
 
 constexpr int kBlockSize = 128;
 constexpr int kMaxKnnNeighbors = 256;
+
+#ifdef A2_ENABLE_DEBUG_METRICS
+
+struct ScopedCudaTimer {
+    cudaEvent_t start;
+    cudaEvent_t stop;
+    float* outputMs;
+
+    explicit ScopedCudaTimer(float* output) : outputMs(output) {
+        cudaEventCreate(&start);
+        cudaEventCreate(&stop);
+        cudaEventRecord(start);
+    }
+
+    ~ScopedCudaTimer() {
+        cudaEventRecord(stop);
+        cudaEventSynchronize(stop);
+        cudaEventElapsedTime(outputMs, start, stop);
+        cudaEventDestroy(start);
+        cudaEventDestroy(stop);
+    }
+};
+
+void printActiveDeviceInfo() {
+    int device = 0;
+    cudaGetDevice(&device);
+
+    cudaDeviceProp props{};
+    cudaGetDeviceProperties(&props, device);
+
+    std::cout << "[knn] GPU device: " << device
+              << " (" << props.name << ")\n";
+    std::cout << "[knn] SMs: " << props.multiProcessorCount
+              << ", sharedMemPerBlock: " << props.sharedMemPerBlock
+              << ", maxThreadsPerBlock: " << props.maxThreadsPerBlock << '\n';
+}
+
+#endif
 
 __device__ inline bool isLexSmallerByIndex(
     int lhsIdx,
@@ -235,6 +275,11 @@ void writeKnnOutput(const std::vector<Point>& points, const std::vector<int>& ou
 }  // namespace
 
 void run_knn(int n, int k, const std::vector<Point>& points) {
+#ifdef A2_ENABLE_DEBUG_METRICS
+    printActiveDeviceInfo();
+    const auto cpuStart = std::chrono::steady_clock::now();
+#endif
+
     const int neighborCount = k + 1;
 
     std::vector<int> hostPointX(n);
@@ -256,34 +301,55 @@ void run_knn(int n, int k, const std::vector<Point>& points) {
     int* dIntensity = nullptr;
     int* dOutputIntensities = nullptr;
 
+#ifdef A2_ENABLE_DEBUG_METRICS
+    float h2dMs = 0.0f;
+    float kernelMs = 0.0f;
+    float d2hMs = 0.0f;
+#endif
+
     cudaMalloc(&dPointX, static_cast<size_t>(n) * sizeof(int));
     cudaMalloc(&dPointY, static_cast<size_t>(n) * sizeof(int));
     cudaMalloc(&dPointZ, static_cast<size_t>(n) * sizeof(int));
     cudaMalloc(&dIntensity, static_cast<size_t>(n) * sizeof(int));
     cudaMalloc(&dOutputIntensities, static_cast<size_t>(n) * sizeof(int));
 
-    cudaMemcpy(dPointX, hostPointX.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
-    cudaMemcpy(dPointY, hostPointY.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
-    cudaMemcpy(dPointZ, hostPointZ.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
-    cudaMemcpy(dIntensity, hostIntensity.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
+    {
+#ifdef A2_ENABLE_DEBUG_METRICS
+        ScopedCudaTimer timer(&h2dMs);
+#endif
+        cudaMemcpy(dPointX, hostPointX.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
+        cudaMemcpy(dPointY, hostPointY.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
+        cudaMemcpy(dPointZ, hostPointZ.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
+        cudaMemcpy(dIntensity, hostIntensity.data(), static_cast<size_t>(n) * sizeof(int), cudaMemcpyHostToDevice);
+    }
 
     const int gridSize = (n + kBlockSize - 1) / kBlockSize;
-    knnKernel<<<gridSize, kBlockSize>>>(
-        n,
-        neighborCount,
-        dPointX,
-        dPointY,
-        dPointZ,
-        dIntensity,
-        dOutputIntensities
-    );
+    {
+#ifdef A2_ENABLE_DEBUG_METRICS
+        ScopedCudaTimer timer(&kernelMs);
+#endif
+        knnKernel<<<gridSize, kBlockSize>>>(
+            n,
+            neighborCount,
+            dPointX,
+            dPointY,
+            dPointZ,
+            dIntensity,
+            dOutputIntensities
+        );
+    }
 
-    cudaMemcpy(
-        hostOutputIntensities.data(),
-        dOutputIntensities,
-        static_cast<size_t>(n) * sizeof(int),
-        cudaMemcpyDeviceToHost
-    );
+    {
+#ifdef A2_ENABLE_DEBUG_METRICS
+        ScopedCudaTimer timer(&d2hMs);
+#endif
+        cudaMemcpy(
+            hostOutputIntensities.data(),
+            dOutputIntensities,
+            static_cast<size_t>(n) * sizeof(int),
+            cudaMemcpyDeviceToHost
+        );
+    }
 
     writeKnnOutput(points, hostOutputIntensities);
 
@@ -292,4 +358,16 @@ void run_knn(int n, int k, const std::vector<Point>& points) {
     cudaFree(dPointZ);
     cudaFree(dIntensity);
     cudaFree(dOutputIntensities);
+
+#ifdef A2_ENABLE_DEBUG_METRICS
+    const auto cpuEnd = std::chrono::steady_clock::now();
+    const double totalMs =
+        std::chrono::duration<double, std::milli>(cpuEnd - cpuStart).count();
+    std::cout << "[knn] n=" << n << ", k=" << k << ", neighborhood=" << neighborCount << '\n';
+    std::cout << "[knn] h2d ms: " << h2dMs << '\n';
+    std::cout << "[knn] kernel ms: " << kernelMs << '\n';
+    std::cout << "[knn] d2h ms: " << d2hMs << '\n';
+    std::cout << "[knn] total measured gpu path ms: " << (h2dMs + kernelMs + d2hMs) << '\n';
+    std::cout << "[knn] total wall-clock ms: " << totalMs << '\n';
+#endif
 }
