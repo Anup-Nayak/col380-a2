@@ -1,8 +1,0 @@
-[knn] GPU device: 0 (NVIDIA GeForce RTX 5090)
-[knn] SMs: 170, sharedMemPerBlock: 49152, maxThreadsPerBlock: 1024
-[knn] n=100000, k=128, neighborhood=129
-[knn] h2d ms: 0.179104
-[knn] kernel ms: 110.369
-[knn] d2h ms: 0.065088
-[knn] total measured gpu path ms: 110.613
-[knn] total wall-clock ms: 198.686
