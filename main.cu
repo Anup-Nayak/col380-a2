@@ -21,7 +21,7 @@ void loadInput(const std::string& inputFile, int& n, int& k, int& T, std::vector
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char* argv[]) {
     if (argc != 3) {

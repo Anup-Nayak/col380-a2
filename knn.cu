@@ -272,7 +272,7 @@ void writeKnnOutput(const std::vector<Point>& points, const std::vector<int>& ou
     }
 }
 
-}  // namespace
+}
 
 void run_knn(int n, int k, const std::vector<Point>& points) {
 #ifdef A2_ENABLE_DEBUG_METRICS

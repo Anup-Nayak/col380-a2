@@ -16,11 +16,10 @@ namespace {
 constexpr int kBlockSize = 128;
 constexpr int kMaxApproxNeighbors = 256;
 
-// Tuning knobs for approx-KNN.
-constexpr double kCellSizeMultiplier = 1.00;
-constexpr int kMaxSearchRadius = 3;
-constexpr int kMinCandidateMultiplier = 16;
-constexpr int kMaxCandidatesPerQuery = 16384;
+constexpr double kCellSizeMultiplier = 0.85;
+constexpr int kMaxSearchRadius = 4;
+constexpr int kMinCandidateMultiplier = 24;
+constexpr int kMaxCandidatesPerQuery = 32768;
 
 #ifdef A2_ENABLE_DEBUG_METRICS
 
@@ -377,7 +376,7 @@ void writeApproxOutput(const std::vector<Point>& points, const std::vector<int>&
     }
 }
 
-}  // namespace
+}
 
 void run_approx_knn(int n, int k, const std::vector<Point>& points) {
 #ifdef A2_ENABLE_DEBUG_METRICS

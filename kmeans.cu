@@ -263,7 +263,7 @@ void writeKMeansOutput(const std::vector<Point>& points, const std::vector<int>&
     }
 }
 
-}  // namespace
+}
 
 void run_kmeans(int n, int k, int T, const std::vector<Point>& points) {
 #ifdef A2_ENABLE_DEBUG_METRICS
